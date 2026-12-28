@@ -244,7 +244,7 @@
                     <div class="option-card" data-value="Gasoline">
                         <h3>Gasoline</h3>
                     </div>
-                    <div class="option-card" data-value="Hybrid EV">
+                    <div class="option-card" data-value="Hybrid">
                         <h3>Hybrid</h3>
                     </div>
                 </div>
@@ -442,20 +442,22 @@ function updateBudgetDisplay() {
                     };
               
                     try {
-                        const response = await fetch('http://127.0.0.1:5000/api/vehicle/get_cars_by_algo', {
+                        const response = await fetch('http://127.0.0.1:5000/api/vehicle/search', {
                             method: 'POST',
                             headers: {
-                                'Content-Type': 'application/json',
-                                'Access-Control-Allow-Origin': '*'
+                                'Content-Type': 'application/json'
                             },
                             body: JSON.stringify(requestData)
                         });
 
-                        if (!response.ok) {
-                            throw new Error('Network response was not ok');
+                        const data = await response.json().catch(() => ({}));
+                        if (response.status === 404) {
+                            alert('No cars found matching your criteria. Please try different options.');
+                            return;
                         }
-
-                        const data = await response.json();
+                        if (!response.ok) {
+                            throw new Error(data.message || `Vehicle search failed (HTTP ${response.status}).`);
+                        }
                         
                         if (data.Vehicles && data.Vehicles.length > 0) {
                             localStorage.setItem("filterVechiles",JSON.stringify(data.Vehicles));
@@ -465,7 +467,7 @@ function updateBudgetDisplay() {
                         }
                     } catch (error) {
                         console.error('Error:', error);
-                        alert('Error finding cars. Please try again.');
+                        alert(`Error finding cars: ${error.message}`);
                     } finally {
                         loading.classList.remove('active');
                         nextBtn.disabled = false;

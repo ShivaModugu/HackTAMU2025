@@ -1,8 +1,20 @@
+import math
+
 from flask import Blueprint, request, jsonify
 from db import Database
+from mysql.connector import Error
 
-vehicle_route = Blueprint('user', __name__)
+vehicle_route = Blueprint('vehicle', __name__)
 db = None  # Define a placeholder for the db instance
+
+
+class RequestValidationError(Exception):
+    pass
+
+
+@vehicle_route.errorhandler(RequestValidationError)
+def handle_request_validation_error(error):
+    return jsonify({"message": str(error)}), 400
 
 
 def init_blueprint(database):
@@ -10,13 +22,70 @@ def init_blueprint(database):
     global db
     db = database
 
+
+def get_request_data(allowed_fields=(), required=True):
+    if not request.data and not required:
+        return {}
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise RequestValidationError("Request body must be a JSON object.")
+
+    unexpected_fields = sorted(set(data) - set(allowed_fields))
+    if unexpected_fields:
+        unexpected = ", ".join(f"'{field}'" for field in unexpected_fields)
+        allowed = ", ".join(f"'{field}'" for field in allowed_fields)
+        if allowed:
+            message = f"Unexpected field(s): {unexpected}. Allowed fields: {allowed}."
+        else:
+            message = f"This endpoint does not accept fields; received: {unexpected}."
+        raise RequestValidationError(message)
+
+    return data
+
+
+def get_request_values(*field_names):
+    data = get_request_data(field_names)
+    return tuple(data.get(field_name) for field_name in field_names)
+
+
+VEHICLE_FIELDS = (
+    "Name",
+    "Model_Year",
+    "Starting_Price",
+    "Local_MPG",
+    "Highway_MPG",
+    "Fuel_Type",
+    "Car_Engine",
+    "Color",
+    "Vehicle_Type",
+    "Car_Image_Link"
+)
+REQUIRED_VEHICLE_FIELDS = (
+    "Name",
+    "Model_Year",
+    "Starting_Price",
+    "Fuel_Type",
+    "Car_Engine",
+    "Color",
+    "Vehicle_Type",
+)
+TEXT_VEHICLE_FIELDS = (
+    "Name",
+    "Fuel_Type",
+    "Car_Engine",
+    "Color",
+    "Vehicle_Type",
+)
+NUMERIC_VEHICLE_FIELDS = (
+    "Starting_Price",
+    "Local_MPG",
+    "Highway_MPG"
+)
+
 @vehicle_route.route ('/get_vehicle_by_car_engine' , methods=['GET'])
 def get_cars_by_car_engine():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-    data = request.json  # Ensure proper parsing of JSON input
-    car_engine = data.get('Car_Engine')
+    (car_engine,) = get_request_values('Car_Engine')
     try:
         # Call the stored procedure
         query = """CALL GetCarsByCarEngine(%s)"""
@@ -39,11 +108,7 @@ def get_cars_by_car_engine():
 # 
 @vehicle_route.route ('/get_cars_by_fuel_type' , methods=['GET'])
 def get_cars_by_fuel_type():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-    data = request.json  # Ensure proper parsing of JSON input
-    fuel_type = data.get('Fuel_type')
+    (fuel_type,) = get_request_values('Fuel_type')
     try:
         # Call the stored procedure
         query = """CALL GetCarsByFuelType(%s)"""
@@ -68,18 +133,21 @@ def get_cars_by_fuel_type():
 #
 @vehicle_route.route ('/get_cars_by_filter' , methods=['GET'])
 def get_cars_by_filter():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-    data = request.json  # Ensure proper parsing of JSON input
-    min_price = data.get('Min_Price')
-    max_price = data.get('Max_Price')
-    color_combo = data.get('Color_Combo')
-    vehicle_type = data.get('Vehicle_Type')
+    min_price, max_price, color_combo, vehicle_type = get_request_values(
+        'Min_Price',
+        'Max_Price',
+        'Color_Combo',
+        'Vehicle_Type',
+    )
     try:
         # Call the stored procedure
         query = """CALL GetCarsByFilter(%s,%s,%s,%s)"""
-        result = db.execute_query(query, (min_price, max_price, color_combo, vehicle_type), fetchall=True)
+        result = db.execute_query(query, (
+            min_price,
+            max_price,
+            color_combo,
+            vehicle_type,
+        ), fetchall=True)
 
         if result:
             return jsonify({
@@ -100,19 +168,22 @@ def get_cars_by_filter():
 # 
 @vehicle_route.route ('/get_cars_by_score' , methods=['GET'])
 def get_cars_by_score():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-    data = request.json  # Ensure proper parsing of JSON input
-    color_combo = data.get('Colors')
-    vehicle_type_v = data.get('Vehicle_Type')
-    min_price  = data.get('Min_Price')
-    max_price  = data.get('Max_Price')
+    color_combo, vehicle_type, min_price, max_price = get_request_values(
+        'Colors',
+        'Vehicle_Type',
+        'Min_Price',
+        'Max_Price',
+    )
 
     try:
         # Call the stored procedure
         query = """CALL GetVehicleByScore(%s, %s, %s, %s)"""
-        result = db.execute_query(query, (color_combo, vehicle_type_v, min_price, max_price), fetchall=True)
+        result = db.execute_query(query, (
+            color_combo,
+            vehicle_type,
+            min_price,
+            max_price,
+        ), fetchall=True)
 
         if result:
             return jsonify({
@@ -130,27 +201,29 @@ def get_cars_by_score():
     
 
 # 
-@vehicle_route.route('/get_cars_by_algo', methods=['POST'])
-def get_cars_by_algo():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-    
-    data = request.json  # Ensure proper parsing of JSON input
-    
-    # Get parameters from the request
-    color_combo = data.get('Colors', '')  # Default to empty string if not provided
-    vehicle_type_v = data.get('Vehicle_Type', '')  # Default to empty string if not provided
-    min_price = data.get('Min_Price')  # Default to None if not provided
-    max_price = data.get('Max_Price')  # Default to None if not provided
-    fuel_type_v = data.get('Fuel_Type', '')  # Default to empty string if not provided
-    local_mpg_v = data.get('Local_MPG', None)  # Default to None if not provided
-    highway_mpog = data.get('Highway_MPG', None)  # Default to None if not provided
-    model_year = data.get('Model_Year', None)  # Default to None if not provided
+@vehicle_route.post('/search')
+def search_vehicles():
+    (
+        color_combo,
+        vehicle_type_v,
+        min_price,
+        max_price,
+        fuel_type_v,
+        local_mpg_v,
+        highway_mpog,
+        model_year,
+    ) = get_request_values(
+        'Colors',
+        'Vehicle_Type',
+        'Min_Price',
+        'Max_Price',
+        'Fuel_Type',
+        'Local_MPG',
+        'Highway_MPG',
+        'Model_Year',
+    )
 
     try:
-        # Prepare the parameters for the stored procedure call
-
         # Call the stored procedure
         query = """CALL GetVehicleByScoreAdvanced(%s, %s, %s, %s, %s, %s, %s, %s)"""
         result = db.execute_query(query, (color_combo,
@@ -176,15 +249,9 @@ def get_cars_by_algo():
             "message": f"Failed to fetch cars: {str(e)}"
         }), 500
 
-@vehicle_route.route('/get_vehicle_details', methods=['POST'])
+@vehicle_route.post('/details')
 def get_vehicle_details():
-    print("Request Headers:", request.headers)
-    print("Request Data:", request.data)  # Raw request body
-    print("Request JSON:", request.json)
-
-    # Parse the JSON input
-    data = request.json
-    sku_ids = data.get('Sku_ids')  # Get the SKU IDs from the request JSON
+    (sku_ids,) = get_request_values('Sku_ids')
 
     if not sku_ids:
         return jsonify({
@@ -211,22 +278,21 @@ def get_vehicle_details():
         }), 500
 
 
-@vehicle_route.route('/get_all_vehicles', methods=['GET'])
+@vehicle_route.get('/get_all_vehicles')
+@vehicle_route.get('/vehicles')
 def get_all_vehicles():
+    get_request_data(required=False)
     try:
-        # Query to fetch all records from the Sku table
-        query = "CALL GetAllVehicles()"
-
-
-        result = db.execute_query(query, fetchall=True)
+        result = db.execute_query(
+            "SELECT * FROM Sku ORDER BY SKU_ID",
+            fetchall=True,
+        )
 
         if result:
-            # If records are found, return the result as JSON
             return jsonify({
                 "vehicles": result
             }), 200
         else:
-            # If no records are found
             return jsonify({
                 "message": "No vehicles found."
             }), 404
@@ -236,3 +302,63 @@ def get_all_vehicles():
         return jsonify({
             "message": f"Failed to fetch vehicles: {str(e)}"
         }), 500
+
+
+@vehicle_route.post('/vehicles')
+def create_vehicle():
+    payload = get_request_data(VEHICLE_FIELDS)
+    missing_fields = [
+        field for field in REQUIRED_VEHICLE_FIELDS if field not in payload
+    ]
+    if missing_fields:
+        missing = ", ".join(f"'{field}'" for field in missing_fields)
+        raise RequestValidationError(f"Missing required field(s): {missing}.")
+
+    for field in TEXT_VEHICLE_FIELDS:
+        if not isinstance(payload[field], str) or not payload[field].strip():
+            raise RequestValidationError(
+                f"Field '{field}' must be a non-empty string."
+            )
+
+    if type(payload["Model_Year"]) is not int:
+        raise RequestValidationError("Field 'Model_Year' must be an integer.")
+
+    for field in NUMERIC_VEHICLE_FIELDS:
+        value = payload.get(field)
+        if value is not None and (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            raise RequestValidationError(f"Field '{field}' must be numeric.")
+
+    image_link = payload.get("Car_Image_Link")
+    if image_link is not None and not isinstance(image_link, str):
+        raise RequestValidationError(
+            "Field 'Car_Image_Link' must be a string or null."
+        )
+
+    if "Rating" in payload and payload["Rating"] is None:
+        raise RequestValidationError("Field 'Rating' must be numeric.")
+
+    vehicle = {
+        field: payload.get(field)
+        for field in VEHICLE_FIELDS
+    }
+    vehicle["Rating"] = payload.get("Rating", 100)
+
+    columns = ", ".join(f"`{field}`" for field in VEHICLE_FIELDS)
+    placeholders = ", ".join("%s" for _ in VEHICLE_FIELDS)
+    query = f"INSERT INTO Sku ({columns}) VALUES ({placeholders})"
+    values = tuple(vehicle[field] for field in VEHICLE_FIELDS)
+
+    try:
+        sku_id = db.execute_query(
+            query,
+            values,
+            return_lastrowid=True,
+        )
+        vehicle["SKU_ID"] = sku_id
+        return jsonify({"vehicle": vehicle}), 201
+    except Error as error:
+        return jsonify({"message": f"Failed to create vehicle: {error}"}), 500

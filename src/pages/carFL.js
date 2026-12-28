@@ -2,73 +2,74 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent, Button, Input, Label, Alert, AlertDescription, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/Components.tsx";
 import { MessageSquare, Send, X } from "lucide-react";
 
+const BASE_APY = 0.013;
+const DOWN_PAYMENT_RATE = 0.1;
+
 const EnhancedCalculator = () => {
   const [calculatorType, setCalculatorType] = useState("finance");
   const [chatOpen, setChatOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [currentMessage, setCurrentMessage] = useState("");
   const [filteredCar, setFilteredCar] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [financialInfo, setFinancialInfo] = useState({
     monthlyIncome: 0,
-    mortgagePayment: 0,
     otherDebts: 0,
     creditScore: 650,
   });
   const [vehicleInfo, setVehicleInfo] = useState({
-    price: 45000,
-    downPayment: 5000,
+    downPayment: 0,
     term: 72,
-    apr: 2.99,
     mileageAllowance: 12000,
     residualValue: 60,
   });
-  const [payment, setPayment] = useState(null);
-  const [aiAdvice, setAiAdvice] = useState(null);
 
   useEffect(() => {
-    debugger;
     const params = new URLSearchParams(window.location.search);
     const skuId = params.get('id');
-    if (skuId) {
-      const cars = localStorage.getItem("filterVechiles");
-      if (cars) {
-        try {
-          const parsedCars = JSON.parse(cars);
-          const car = parsedCars.find(x => Number(x.SKU_ID) === Number(skuId));
-          if (car) {
-            setFilteredCar(car);
-            //setVehicleInfo(prev => ({...prev, price: car.price || prev.price}));
-          }
-        } catch (error) {
-          console.error('Error parsing cars data:', error);
+    if (!skuId) {
+      setLoadError("No vehicle was selected.");
+      return;
+    }
+
+    let active = true;
+    const fetchVehicle = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:5000/api/vehicle/details", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ Sku_ids: skuId }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || `Vehicle lookup failed (HTTP ${response.status}).`);
+        }
+
+        const car = data.Vehicles?.find((vehicle) => Number(vehicle.SKU_ID) === Number(skuId));
+        if (!car || !Number.isFinite(Number(car.Starting_Price))) {
+          throw new Error("The selected vehicle or its starting price could not be found.");
+        }
+        if (active) {
+          const startingPrice = Number(car.Starting_Price);
+          setFilteredCar({ ...car, Starting_Price: startingPrice });
+          setVehicleInfo((current) => ({
+            ...current,
+            downPayment: startingPrice * DOWN_PAYMENT_RATE,
+          }));
+        }
+      } catch (error) {
+        console.error("Error loading selected vehicle:", error);
+        if (active) {
+          setLoadError(error.message || "Unable to load the selected vehicle.");
         }
       }
-    }
+    };
+
+    fetchVehicle();
+    return () => {
+      active = false;
+    };
   }, []);
-
-  const calculateFinancing = () => {
-    const loanAmount = filteredCar.Starting_Price - vehicleInfo.downPayment;
-    const monthlyRate = vehicleInfo.apr / 100 / 12;
-    const monthlyPayment = (loanAmount * monthlyRate) / 
-                          (1 - Math.pow(1 + monthlyRate, -vehicleInfo.term));
-    analyzePayment(monthlyPayment);
-  };
-
-  const calculateLease = () => {
-    const residualAmount = (filteredCar.Starting_Price * vehicleInfo.residualValue) / 100;
-    const depreciation = (filteredCar.Starting_Price - residualAmount) / vehicleInfo.term;
-    const monthlyRate = vehicleInfo.apr / 100 / 12;
-    const financeFee = (filteredCar.Starting_Price + residualAmount) * monthlyRate;
-    const monthlyPayment = depreciation + financeFee;
-    analyzePayment(monthlyPayment);
-  };
-
-  const analyzePayment = (monthlyPayment) => {
-    setPayment(monthlyPayment.toFixed(2));
-    const newDTI = (monthlyPayment + financialInfo.mortgagePayment + 
-                   financialInfo.otherDebts) / (financialInfo.monthlyIncome || 1);
-    setAiAdvice(generateAIAdvice(newDTI, calculatorType));
-  };
 
   const generateAIAdvice = (dti, type) => {
     if (!financialInfo.monthlyIncome) return "Please enter your monthly income for personalized advice.";
@@ -86,6 +87,39 @@ const EnhancedCalculator = () => {
     }
     return advice;
   };
+
+  const termMonths = Number(vehicleInfo.term);
+  const downPaymentAmount = Number(vehicleInfo.downPayment);
+  const validPaymentInputs = filteredCar
+    && Number.isInteger(termMonths)
+    && termMonths > 0
+    && String(vehicleInfo.downPayment).trim() !== ""
+    && Number.isFinite(downPaymentAmount)
+    && downPaymentAmount >= 0
+    && downPaymentAmount <= filteredCar.Starting_Price;
+  const monthlyRate = Math.pow(1 + BASE_APY, 1 / 12) - 1;
+  let monthlyPayment = null;
+
+  if (validPaymentInputs && calculatorType === "finance") {
+    const loanAmount = filteredCar.Starting_Price - downPaymentAmount;
+    monthlyPayment = (loanAmount * monthlyRate)
+      / (1 - Math.pow(1 + monthlyRate, -termMonths));
+  } else if (validPaymentInputs) {
+    const residualAmount = (filteredCar.Starting_Price * vehicleInfo.residualValue) / 100;
+    const adjustedPrice = filteredCar.Starting_Price - downPaymentAmount;
+    const depreciation = (adjustedPrice - residualAmount) / termMonths;
+    const financeFee = (adjustedPrice + residualAmount) * monthlyRate;
+    monthlyPayment = depreciation + financeFee;
+  }
+
+  const payment = monthlyPayment === null ? null : monthlyPayment.toFixed(2);
+  const debtToIncome = monthlyPayment === null
+    ? null
+    : (monthlyPayment + financialInfo.otherDebts)
+      / (financialInfo.monthlyIncome || 1);
+  const aiAdvice = monthlyPayment === null
+    ? null
+    : generateAIAdvice(debtToIncome, calculatorType);
 
   const handleChatSubmit = () => {
     if (!currentMessage.trim()) return;
@@ -110,7 +144,9 @@ const EnhancedCalculator = () => {
     return "Please ask about leasing, financing, credit requirements, or down payments. I'm here to help!";
   };
 
-  if (!filteredCar) return <div className="p-4">Loading...</div>;
+  if (!filteredCar) {
+    return <div className="p-4">{loadError || "Loading vehicle..."}</div>;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-r from-red-600 to-red-900 flex flex-col lg:flex-row">
@@ -142,20 +178,11 @@ const EnhancedCalculator = () => {
                   />
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-700">Mortgage Payment ($)</Label>
-                  <Input
-                    type="number"
-                    value={financialInfo.mortgagePayment}
-                    onChange={(e) => setFinancialInfo({...financialInfo, mortgagePayment: Number(e.target.value)})}
-                    className="mt-1 border-red-500"
-                  />
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-gray-700">Vehicle Price ($)</Label>
+                  <Label className="text-sm font-medium text-gray-700">Starting Price ($)</Label>
                   <Input
                     type="number"
                     value={filteredCar.Starting_Price}
-                    onChange={(e) => setVehicleInfo({...vehicleInfo, price: Number(e.target.value)})}
+                    disabled
                     className="mt-1 border-red-500"
                   />
                 </div>
@@ -163,8 +190,28 @@ const EnhancedCalculator = () => {
                   <Label className="text-sm font-medium text-gray-700">Down Payment ($)</Label>
                   <Input
                     type="number"
+                    min="0"
+                    max={filteredCar.Starting_Price}
+                    step="0.01"
                     value={vehicleInfo.downPayment}
-                    onChange={(e) => setVehicleInfo({...vehicleInfo, downPayment: Number(e.target.value)})}
+                    onChange={(e) => setVehicleInfo({
+                      ...vehicleInfo,
+                      downPayment: e.target.value,
+                    })}
+                    className="mt-1 border-red-500"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Term Length (Months)</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={vehicleInfo.term}
+                    onChange={(e) => setVehicleInfo({
+                      ...vehicleInfo,
+                      term: e.target.value,
+                    })}
                     className="mt-1 border-red-500"
                   />
                 </div>
@@ -180,14 +227,13 @@ const EnhancedCalculator = () => {
                   </div>
                 )}
               </div>
+              <p className="text-sm text-gray-600">Financing rate: 1.3% APY</p>
 
-              <Button
-                onClick={calculatorType === "finance" ? calculateFinancing : calculateLease}
-                className="w-full bg-red-600 hover:bg-red-700 mt-4"
-              >
-                Calculate {calculatorType === "finance" ? "Financing" : "Lease"}
-              </Button>
-
+              {!validPaymentInputs && (
+                <p className="text-sm text-red-600" role="alert">
+                  Enter a valid term and a down payment between $0 and the vehicle price.
+                </p>
+              )}
               {payment && (
                 <div className="mt-4 text-center bg-red-100 p-4 rounded-xl">
                   <p className="text-2xl font-bold text-red-600">${payment}/month</p>

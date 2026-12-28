@@ -1,9 +1,13 @@
-from flask import Flask
-from routes.vehicle import vehicle_route, init_blueprint
-from db import Database
-from flask_cors import CORS
-from dotenv import load_dotenv
+import atexit
 import os
+
+from dotenv import load_dotenv
+from flask import Flask
+from flask_cors import CORS
+
+from db import Database
+from routes.vehicle import vehicle_route, init_blueprint
+from routes.user import user_route, init_user_blueprint
 
 load_dotenv()
 
@@ -16,7 +20,7 @@ db_config = {
     'user': db_user,
     'password': db_password,
     'host': db_host,
-    'port': 3306
+    'port': int(os.getenv('DB_PORT', '3306'))
 }
 
 app = Flask(__name__)
@@ -26,21 +30,13 @@ db = Database(db_config=db_config)
 
 # Pass the db instance to the blueprint
 init_blueprint(db)
+init_user_blueprint(db)
 
-@app.before_request
-def init_db():
-    """Called before the first request is processed. Initialize the database connection."""
-    db.connect()
-    print("Database connected before request")
-
-@app.teardown_appcontext
-def close_db(exception):
-    """Called after the request is finished. Close the database connection."""
-    db.close()
-    print("Database connection closed after request")
+atexit.register(db.close)
 
 
 app.register_blueprint(vehicle_route, url_prefix='/api/vehicle')
+app.register_blueprint(user_route, url_prefix='/api/user')
 
 
 @app.route('/')
@@ -48,4 +44,5 @@ def home():
     return "Hello, Hack!"
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    db.connect()
+    app.run(debug=True, use_reloader=False)
