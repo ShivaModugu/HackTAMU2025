@@ -38,7 +38,7 @@ const EnhancedCalculator = () => {
     let active = true;
     const fetchVehicle = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:5000/api/vehicle/details", {
+        const response = await fetch("/api/vehicle/details", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ Sku_ids: skuId }),
