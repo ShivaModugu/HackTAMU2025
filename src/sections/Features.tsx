@@ -1,7 +1,7 @@
 "use client";
-import { DotLottieCommonPlayer, DotLottiePlayer } from "@dotlottie/react-player";
+import { DotLottieReact, type DotLottie } from "@lottiefiles/dotlottie-react";
 import Image from "next/image";
-import productImage  from '@/assets/product-image.png';
+import productImage  from '@/assets/NewUI.png';
 import { ComponentPropsWithoutRef, useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionTemplate, useMotionValue, ValueAnimationTransition } from "framer-motion";
 
@@ -24,7 +24,7 @@ const tabs = [
   },
   {
     icon: "/assets/lottie/stars.lottie",
-    title: "Smart keyword generator",
+    title: "AI Powered Quiz",
     isNew: true,
     backgroundPositionX: 100,
     backgroundPositionY: 27,
@@ -34,7 +34,7 @@ const tabs = [
 
 const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'> & { selected: boolean }) => {
   const tabRef = useRef<HTMLDivElement>(null);
-  const dotLottieRef = useRef<DotLottieCommonPlayer>(null);
+  const dotLottieRef = useRef<DotLottie | null>(null);
 
   const xPercentage = useMotionValue(0);
   const yPercentage = useMotionValue(0);
@@ -64,7 +64,7 @@ const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'>
 
   const handleTabHover = () => {
     if(dotLottieRef.current === null) return;
-    dotLottieRef.current.seek(0);
+    dotLottieRef.current.setFrame(0);
     dotLottieRef.current.play();
   };
   return (
@@ -81,8 +81,10 @@ const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'>
       )}
             
       <div className="h-12 w-12 border border-white/15 rounded-lg inline-flex items-center justify-center">
-        <DotLottiePlayer
-          ref={dotLottieRef}
+        <DotLottieReact
+          dotLottieRefCallback={(dotLottie) => {
+            dotLottieRef.current = dotLottie;
+          }}
           src={props.icon}
           className="h-5 w-5"
           autoplay />
@@ -118,10 +120,9 @@ export const Features = () => {
   return (
   <section className="py-20 md:py-24">
     <div className="container">
-      <h2 className="text-5xl md:text-6xl font-medium text-center tracking-tighter">Elevate your SEO efforts</h2>
+      <h2 className="text-5xl md:text-6xl font-medium text-center tracking-tighter">Level up your ride</h2>
       <p className="text-white/70 text-lg md:text-xl max-w-2xl mx-auto tracking-tight text-center mt-5">
-        From small startups to large enterprises, our AI-driven tool has
-        revolutionized the way business approach SEO.
+      From dreamers to drivers, our AI-powered tool is revolutionizing how you find your perfect ride.
       </p>
       <div className= "mt-10 flex flex-col lg:flex-row gap-3">
         {tabs.map((tab, tabIndex) => (

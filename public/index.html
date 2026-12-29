@@ -1,221 +1,484 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cosmic Bank Account Application</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Montserrat', sans-serif;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Car Selector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
 
-    body {
-      background-color: #840e0ee9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
+        body {
+            background: linear-gradient(to bottom, #450202, #840e0e);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
 
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(rgba(132, 14, 14, 0.9), rgba(132, 14, 14, 0.9));
-      z-index: -2;
-    }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(255, 76, 76, 0.3);
+            width: 90%;
+            max-width: 800px;
+            padding: 2rem;
+        }
 
-    .toyota-car {
-      position: absolute;
-      width: 200px;
-      height: 100px;
-      background-size: contain;
-      background-repeat: no-repeat;
-      opacity: 0.5;
-      z-index: -1;
-      animation: moveCars linear infinite;
-    }
+        .main-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
 
-    .camry {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 150'%3E%3Cpath fill='%23FFFFFF' d='M50 100 Q150 50 250 100 L250 120 Q150 80 50 120 Z'/%3E%3Cpath fill='%23C0C0C0' d='M60 90 Q150 40 240 90 L240 100 Q150 60 60 100 Z'/%3E%3Ccircle cx='90' cy='130' r='20' fill='%23000000'/%3E%3Ccircle cx='210' cy='130' r='20' fill='%23000000'/%3E%3C/svg%3E");
-      animation-duration: 30s;
-    }
+        .main-header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #FF0000, #FF6B6B);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
 
-    .supra {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 150'%3E%3Cpath fill='%23FF0000' d='M50 100 Q150 30 250 100 L250 120 Q150 50 50 120 Z'/%3E%3Cpath fill='%23800000' d='M70 90 Q150 20 230 90 L230 100 Q150 40 70 100 Z'/%3E%3Ccircle cx='100' cy='130' r='20' fill='%23000000'/%3E%3Ccircle cx='200' cy='130' r='20' fill='%23000000'/%3E%3C/svg%3E");
-      animation-duration: 40s;
-    }
+        .form-section {
+            margin-bottom: 2rem;
+            display: none;
+        }
 
-    @keyframes moveCars {
-      from { transform: translateX(-150%); }
-      to { transform: translateX(150%); }
-    }
+        .form-section.active {
+            display: block;
+        }
 
-    .container {
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(10px);
-      border-radius: 32px;
-      box-shadow: 0 5px 15px rgba(255, 76, 76, 0.3);
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      max-width: 700px;
-      margin: 50px auto;
-      padding: 2.5rem;
-      z-index: 1;
-    }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
 
-    /* Rest of the previous CSS remains the same as in the original document */
-    /* (Full original CSS included here, just showing abbreviated version) */
-    h2 {
-      text-align: center;
-      margin-bottom: 2rem;
-      font-size: 2.5rem;
-      background: white;
-      background: linear-gradient(to right, white, rgba(255, 76, 76, 0.7));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      font-weight: 800;
-      line-height: 1.2;
-      text-shadow: 0 4px 6px rgba(255, 76, 76, 0.2);
-    }
+        .option-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
 
+        .option-card:hover {
+            border-color: #FF4C4C;
+            transform: translateY(-2px);
+        }
 
-    .form-group {
-      margin-bottom: 1.5rem;
-      position: relative;
-    }
+        .option-card.selected {
+            border-color: #FF4C4C;
+            background: rgba(255, 76, 76, 0.3);
+        }
 
-    label {
-      display: block;
-      margin-bottom: 0.75rem;
-      font-weight: 700;
-      color: rgba(255,255,255,0.8);
-      font-size: 1rem;
-      letter-spacing: 0.5px;
-    }
+        .color-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
 
-    input, select, textarea {
-      width: 100%;
-      padding: 1rem 1.25rem;
-      border: 2px solid rgba(255,255,255,0.2);
-      border-radius: 20px;
-      box-sizing: border-box;
-      font-size: 1rem;
-      background-color: rgba(255, 76, 76, 0.1);
-      color: black;
-      transition: all 0.3s ease;
-      backdrop-filter: blur(10px);
-    }
+        .range-container {
+            margin: 2rem 0;
+        }
 
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: #FF4C4C;
-      box-shadow: 0 0 0 4px rgba(255, 76, 76, 0.3);
-    }
+        .range-slider {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 1rem 0;
+        }
 
-    input::placeholder, textarea::placeholder {
-      color: rgba(255,255,255,0.5);
-      font-weight: 300;
-    }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #FF4C4C;
+            border-radius: 50%;
+            cursor: pointer;
+        }
 
-    button {
-      width: 100%;
-      background: linear-gradient(45deg, #FF4C4C, #C21807);
-      color: white;
-      padding: 1.25rem;
-      font-size: 1.1rem;
-      border: none;
-      border-radius: 25px;
-      cursor: pointer;
-      transition: all 0.4s ease;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      box-shadow: 0 10px 25px rgba(215, 4, 4, 0.3);
-    }
+        .budget-display {
+            text-align: center;
+            font-size: 1.2rem;
+            margin: 1rem 0;
+            color: #FF4C4C;
+        }
 
-    button a {
-      color: white;
-      text-decoration: none;
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
 
-    button:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 15px 35px rgba(255, 76, 76, 0.4);
-      background: linear-gradient(45deg, #FF6B6B, #E53935);
-    }
+        button {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #FF4C4C, #C21807);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
 
-    @media (max-width: 640px) {
-      .container {
-        margin: 20px auto;
-        padding: 1.5rem;
-        width: 92%;
-      }
-      h2 {
-        font-size: 2rem;
-      }
-      input, select, textarea, button {
-        font-size: 0.95rem;
-        padding: 0.9rem 1rem;
-      }
-    }
-  </style>
+        button:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(45deg, #FF6B6B, #E53935);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #FF4C4C;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Rotating Rings -->
-    <div class="ring ring-1"></div>
-    <div class="ring ring-2"></div>
-    <div class="ring ring-3"></div>
+    <div class="container">
+        <div class="main-header">
+            <h1>Find Your Dream Car</h1>
+        </div>
 
-    <h2>Cosmic Bank Account Application</h2>
-    <form action="/submit" method="POST">
-      <div class="form-group">
-        <label for="fullname">Full Name</label>
-        <input type="text" id="fullname" name="fullname" placeholder="Enter your cosmic identity" required>
-      </div>
-      <div class="form-group">
-        <label for="email">Email Address</label>
-        <input type="email" id="email" name="email" placeholder="Your intergalactic contact point" required>
-      </div>
-      <div class="form-group">
-        <label for="phone">Phone Number</label>
-        <input type="tel" id="phone" name="phone" placeholder="Interstellar communication channel" required>
-      </div>
-      <div class="form-group">
-        <label for="accountType">Account Type</label>
-        <select id="accountType" name="accountType" required>
-          <option value="savings">Stellar Savings Account</option>
-          <option value="checking">Cosmic Checking Account</option>
-          <option value="business">Galactic Business Account</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="address">Address</label>
-        <textarea id="address" name="address" placeholder="Your planetary coordinates" rows="3" required></textarea>
-      </div>
-      <div class="form-group">
-        <label for="income">Annual Income</label>
-        <input type="number" id="income" name="income" placeholder="Your cosmic economic contribution" required>
-      </div>
-      <div class="form-group">
-        <label for="dob">Date of Birth</label>
-        <input type="date" id="dob" name="dob" required>
-      </div>
-      <button type="submit"><a href="/car">Launch Application</a></button>
-    </form>
-  </div>
+        <form id="carForm">
+            <div class="form-section active" id="section1">
+                <h2>What type of vehicle are you looking for?</h2>
+                <div class="options-grid">
+                    <div class="option-card" data-value="SEDAN">
+                        <h3>Sedan</h3>
+                    </div>
+                    <div class="option-card" data-value="SUV">
+                        <h3>SUV</h3>
+                    </div>
+                    <div class="option-card" data-value="COUPE">
+                        <h3>Coupe</h3>
+                    </div>
+                    <div class="option-card" data-value="TRUCK">
+                        <h3>Truck</h3>
+                    </div>
+                    <div class="option-card" data-value="MINIVAN">
+                      <h3>Minivan</h3>
+                  </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="section2">
+                <h2>What's your budget range?</h2>
+                <div class="range-container">
+                    <div class="budget-display">
+                      <span id="min_price">$20,000</span> - <span id="max_price">$80,000</span>
+                    </div>
+                    <input type="range" class="range-slider" id="minRange" min="20000" max="200000" step="1000" value="20000">
+                    <input type="range" class="range-slider" id="maxRange" min="20000" max="200000" step="1000" value="80000">
+                </div>
+            </div>
+
+            <div class="form-section" id="section3">
+                <h2>Preferred Colors</h2>
+                <div class="options-grid">
+                    <div class="option-card" data-value="Red">
+                        <div class="color-preview" style="background-color: #FF0000;"></div>
+                        <h3>Red</h3>
+                    </div>
+                    <div class="option-card" data-value="Blue">
+                        <div class="color-preview" style="background-color: #0000FF;"></div>
+                        <h3>Blue</h3>
+                    </div>
+                    <div class="option-card" data-value="Black">
+                        <div class="color-preview" style="background-color: #000000;"></div>
+                        <h3>Black</h3>
+                    </div>
+                    <div class="option-card" data-value="White">
+                        <div class="color-preview" style="background-color: #FFFFFF;"></div>
+                        <h3>White</h3>
+                    </div>
+                    <div class="option-card" data-value="Gray">
+                      <div class="color-preview" style="background-color: #584c4c;"></div>
+                      <h3>Gray</h3>
+                  </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="section4">
+                <h2>Fuel Type Preference</h2>
+                <div class="options-grid">
+                    <div class="option-card" data-value="Gasoline">
+                        <h3>Gasoline</h3>
+                    </div>
+                    <div class="option-card" data-value="Hybrid">
+                        <h3>Hybrid</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="section5">
+                <h2>Fuel Economy (MPG)</h2>
+                <div class="range-container">
+                    <h3>Local MPG</h3>
+                    <input type="range" class="range-slider" id="Local_MPG" min="0" max="150" value="25">
+                    <div class="budget-display">
+                        <span id="localMpgDisplay">25 MPG</span>
+                    </div>
+                    
+                    <h3>Highway MPG</h3>
+                    <input type="range" class="range-slider" id="Highway_MPG" min="0" max="150" value="30">
+                    <div class="budget-display">
+                        <span id="highwayMpgDisplay">30 MPG</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="section6">
+                <h2>Model Year</h2>
+                <div class="options-grid">
+                    <div class="option-card" data-value="2025">
+                        <h3>2025</h3>
+                    </div>
+                    <div class="option-card" data-value="2024">
+                        <h3>2024</h3>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Finding your perfect match...</p>
+            </div>
+
+            <div class="navigation">
+                <button type="button" id="prevBtn" style="display: none;">Previous</button>
+                <button type="button" id="nextBtn">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('carForm');
+            const sections = document.querySelectorAll('.form-section');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const loading = document.querySelector('.loading');
+            let currentSection = 0;
+
+            const selections = {
+                vehicleTypes: [],
+                budget: {
+                    min: 20000,
+                    max: 80000
+                },
+                colors: [],
+                fuelType: '',
+                mpg: {
+                    local: 25,
+                    highway: 30
+                },
+                modelYear: null
+            };
+
+            function updateNavigation() {
+                prevBtn.style.display = currentSection === 0 ? 'none' : 'block';
+                nextBtn.textContent = currentSection === sections.length - 1 ? 'Find Cars' : 'Next';
+            }
+
+            function showSection(index) {
+                sections.forEach((section, i) => {
+                    section.classList.toggle('active', i === index);
+                });
+                currentSection = index;
+                updateNavigation();
+            }
+
+            // Vehicle Type and Color Selection
+            document.querySelectorAll('#section1 .option-card, #section3 .option-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    this.classList.toggle('selected');
+
+                    if (this.closest('#section1')) {
+                        const index = selections.vehicleTypes.indexOf(value);
+                        if (index === -1) {
+                            selections.vehicleTypes.push(value);
+                        } else {
+                            selections.vehicleTypes.splice(index, 1);
+                        }
+                    } else {
+                        const index = selections.colors.indexOf(value);
+                        if (index === -1) {
+                            selections.colors.push(value);
+                        } else {
+                            selections.colors.splice(index, 1);
+                        }
+                    }
+                });
+            });
+
+            // Fuel Type Selection
+            document.querySelectorAll('#section4 .option-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    document.querySelectorAll('#section4 .option-card').forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selections.fuelType = value;
+                });
+            });
+
+            // Model Year Selection
+            document.querySelectorAll('#section6 .option-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    document.querySelectorAll('#section6 .option-card').forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selections.modelYear = parseInt(value);
+                });
+            });
+
+            // Budget Range
+            const minRange = document.getElementById('minRange');
+            const maxRange = document.getElementById('maxRange');
+            const min_price = document.getElementById('min_price');
+const max_price = document.getElementById('max_price');
+
+function updateBudgetDisplay() {
+    min_price.textContent = `$${parseInt(minRange.value).toLocaleString()}`;
+    max_price.textContent = `$${parseInt(maxRange.value).toLocaleString()}`;
+    selections.budget.min = parseInt(minRange.value);
+    selections.budget.max = parseInt(maxRange.value);
+}
+
+            minRange.addEventListener('input', function() {
+                if (parseInt(this.value) > parseInt(maxRange.value)) {
+                    maxRange.value = this.value;
+                }
+                updateBudgetDisplay();
+            });
+
+            maxRange.addEventListener('input', function() {
+                if (parseInt(this.value) < parseInt(minRange.value)) {
+                    minRange.value = this.value;
+                }
+                updateBudgetDisplay();
+            });
+
+            // MPG Ranges
+            const localMpgRange = document.getElementById('Local_MPG');
+            const highwayMpgRange = document.getElementById('Highway_MPG');
+            const localMpgDisplay = document.getElementById('localMpgDisplay');
+            const highwayMpgDisplay = document.getElementById('highwayMpgDisplay');
+
+            localMpgRange.addEventListener('input', function() {
+                selections.mpg.local = parseInt(this.value);
+                localMpgDisplay.textContent = `${this.value} MPG`;
+            });
+
+            highwayMpgRange.addEventListener('input', function() {
+                selections.mpg.highway = parseInt(this.value);
+                highwayMpgDisplay.textContent = `${this.value} MPG`;
+            });
+
+            prevBtn.addEventListener('click', () => {
+                if (currentSection > 0) {
+                    showSection(currentSection - 1);
+                }
+            });
+
+            nextBtn.addEventListener('click', async () => {
+                if (currentSection < sections.length - 1) {
+                    showSection(currentSection + 1);
+                } else {
+                    loading.classList.add('active');
+                    nextBtn.disabled = true;
+                    prevBtn.disabled = true;
+
+                    const requestData = {
+                        Colors: selections.colors.join(','),
+                        Vehicle_Type: selections.vehicleTypes.join(','),
+                        Min_Price: selections.budget.min,
+                        Max_Price: selections.budget.max,
+                        Fuel_Type: selections.fuelType,
+                        Local_MPG: selections.mpg.local,
+                        Highway_MPG: selections.mpg.highway,
+                        Model_Year: selections.modelYear
+                    };
+              
+                    try {
+                        const response = await fetch('http://127.0.0.1:5000/api/vehicle/search', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(requestData)
+                        });
+
+                        const data = await response.json().catch(() => ({}));
+                        if (response.status === 404) {
+                            alert('No cars found matching your criteria. Please try different options.');
+                            return;
+                        }
+                        if (!response.ok) {
+                            throw new Error(data.message || `Vehicle search failed (HTTP ${response.status}).`);
+                        }
+                        
+                        if (data.Vehicles && data.Vehicles.length > 0) {
+                            localStorage.setItem("filterVechiles",JSON.stringify(data.Vehicles));
+                            window.location.href = '/car';
+                        } else {
+                            alert('No cars found matching your criteria. Please try different options.');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert(`Error finding cars: ${error.message}`);
+                    } finally {
+                        loading.classList.remove('active');
+                        nextBtn.disabled = false;
+                        prevBtn.disabled = false;
+                    }
+                }
+            });
+
+            updateNavigation();
+            updateBudgetDisplay();
+        });
+    </script>
 </body>
 </html>

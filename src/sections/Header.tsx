@@ -23,15 +23,15 @@ export const Header = () => {
                 Developers
               </a>
               <a href="#" className="text-white/70 hover:text-white transition">
-                Pricing
+                Leasing
               </a>
               <a href="#" className="text-white/70 hover:text-white transition">
-                Changelog
+                Finance
               </a>
             </nav>
           </div>
           <div className="flex gap-4 items-center">
-            <a href="/index.html"><Button>Join waitlist</Button></a>
+            <a href="/index.html"><Button>Explore Models</Button></a>
             <MenuIcon className ="md:hidden"/>
           </div>
         </div>

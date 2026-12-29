@@ -1,40 +1,10 @@
-# 🚗 Ryota - A Toyota Car Shopping Assistant
 
-Helping users find their dream Toyota vehicles with ease!
+# Local development
 
-## 🌟 Overview
+With Node dependencies installed, start the frontend and Flask API together:
 
-The **Toyota Car Shopping Assistant** is an AI-powered web application designed to deliver a seamless and personalized car-shopping experience. This platform leverages modern technologies and AI to help users search, compare, and choose Toyota vehicles tailored to their preferences. **All the code is in branch shiva_dev.**
-
----
-
-## 🔧 Features
-
-### 🌐 Dynamic Web Interface
-- Built with **HTML**, **CSS**, **JavaScript**, **TypeScript**, and styled using **Tailwind CSS** for a visually engaging and responsive design
-- Developed with **Next.js** for fast, server-side rendering and efficient routing
-
-### 🤖 AI-Powered Recommendations
-- Integrated **OpenAI's GPT API** to provide intelligent, context-aware suggestions
-- Personalized recommendations based on user preferences like budget, model, and financing options
-- Leveraged **custom APIs** to perform percentage-based calculations and provide optimized results based on user quiz/questionnaire inputs
-
-### 📊 Comprehensive Vehicle Data
-- Access to Toyota vehicle specifications, pricing, and financing details using a structured SQL database
-- Powerful filtering options to refine searches and compare vehicles effectively
-
-### 🔗 Seamless Backend Integration
-- Backend powered by **Flask** and **Python** for robust API management and logic handling
-- Efficient data fetching and real-time query processing for smooth user experiences
-
-### 🚀 Real-Time Performance
-- Optimized database queries with **SQL** to handle large datasets and ensure accurate results
-- Scalable and responsive architecture for handling multiple users concurrently
-
----
-
-## 📂 Folder Structure
-
+```powershell
+npm run dev
 ```
 📁 ToyotaCarAssistant
 ├── 📂 src
@@ -128,30 +98,4 @@ The **Toyota Car Shopping Assistant** is an AI-powered web application designed 
      DATABASE_URL=sqlite:///database/database.db
      ```
 
----
-
-## 🎉 How It Works
-
-1. **Enter Preferences:** Users input preferences like budget, model, and features
-2. **API Suggestions:** The platform uses AI to provide tailored vehicle recommendations
-3. **Custom Calculations:** Custom APIs analyze user inputs from quizzes/questionnaires to deliver percentage-based optimized results
-4. **Compare Vehicles:** Users can compare specs side-by-side for informed decisions
-5. **Save Searches:** Favorites can be saved for future reference
-
----
-
-## ✨ Future Enhancements
-
-- **🏦 Finance Tools:** Add fully implemented RAG AI for better financial planning
-- **🌎 Localization:** Support for multiple languages for global accessibility
-
----
-
-## 🤝 Contributing
-
-We welcome contributions to improve the project! To contribute:
-
-1. Fork the repository
-2. Create a new feature branch
-3. Commit your changes and push them
-4. Open a pull request for review
+This starts Next.js and the Flask backend. Keep the local MySQL server running and configure its connection in `backend/.env`; the backend checks the connection before Next.js starts. Press Ctrl+C to stop both development servers.
