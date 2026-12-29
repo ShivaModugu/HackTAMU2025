@@ -5,7 +5,7 @@ import gridLines from '@/assets/grid-lines.png';
 import { motion, useMotionTemplate, useMotionValue, useScroll, useTransform } from "framer-motion";
 import { RefObject, useEffect, useRef } from "react";
 
-const useRelativeMousePosition = (to: RefObject<HTMLElement>) => {
+const useRelativeMousePosition = (to: RefObject<HTMLElement | null>) => {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 

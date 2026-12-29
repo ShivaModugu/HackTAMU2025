@@ -1,5 +1,5 @@
 "use client";
-import { DotLottieCommonPlayer, DotLottiePlayer } from "@dotlottie/react-player";
+import { DotLottieReact, type DotLottie } from "@lottiefiles/dotlottie-react";
 import Image from "next/image";
 import productImage  from '@/assets/NewUI.png';
 import { ComponentPropsWithoutRef, useEffect, useRef, useState } from "react";
@@ -34,7 +34,7 @@ const tabs = [
 
 const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'> & { selected: boolean }) => {
   const tabRef = useRef<HTMLDivElement>(null);
-  const dotLottieRef = useRef<DotLottieCommonPlayer>(null);
+  const dotLottieRef = useRef<DotLottie | null>(null);
 
   const xPercentage = useMotionValue(0);
   const yPercentage = useMotionValue(0);
@@ -64,7 +64,7 @@ const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'>
 
   const handleTabHover = () => {
     if(dotLottieRef.current === null) return;
-    dotLottieRef.current.seek(0);
+    dotLottieRef.current.setFrame(0);
     dotLottieRef.current.play();
   };
   return (
@@ -81,8 +81,10 @@ const FeatureTab = (props: typeof tabs[number] & ComponentPropsWithoutRef<'div'>
       )}
             
       <div className="h-12 w-12 border border-white/15 rounded-lg inline-flex items-center justify-center">
-        <DotLottiePlayer
-          ref={dotLottieRef}
+        <DotLottieReact
+          dotLottieRefCallback={(dotLottie) => {
+            dotLottieRef.current = dotLottie;
+          }}
           src={props.icon}
           className="h-5 w-5"
           autoplay />

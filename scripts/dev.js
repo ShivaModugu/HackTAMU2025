@@ -106,7 +106,7 @@ async function main() {
   console.log("Starting Next.js...");
   startProcess(
     process.execPath,
-    [nextCli, "dev"],
+    [nextCli, "dev", "--webpack"],
     "Next.js",
     root,
     process.env,

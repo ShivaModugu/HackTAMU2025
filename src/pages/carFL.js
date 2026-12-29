@@ -4,6 +4,9 @@ import { MessageSquare, Send, X } from "lucide-react";
 
 const BASE_APY = 0.013;
 const DOWN_PAYMENT_RATE = 0.1;
+const INCLUDED_ANNUAL_MILEAGE = 15000;
+const ANNUAL_MILEAGE_MAX = 50000;
+const EXCESS_MILEAGE_RATE = 0.10;
 
 const EnhancedCalculator = () => {
   const [calculatorType, setCalculatorType] = useState("finance");
@@ -21,7 +24,7 @@ const EnhancedCalculator = () => {
     downPayment: 0,
     term: 72,
     mileageAllowance: 12000,
-    residualValue: 60,
+    residualValue: 50,
   });
 
   useEffect(() => {
@@ -90,13 +93,19 @@ const EnhancedCalculator = () => {
 
   const termMonths = Number(vehicleInfo.term);
   const downPaymentAmount = Number(vehicleInfo.downPayment);
+  const mileageAllowance = Number(vehicleInfo.mileageAllowance);
   const validPaymentInputs = filteredCar
     && Number.isInteger(termMonths)
     && termMonths > 0
     && String(vehicleInfo.downPayment).trim() !== ""
     && Number.isFinite(downPaymentAmount)
     && downPaymentAmount >= 0
-    && downPaymentAmount <= filteredCar.Starting_Price;
+    && downPaymentAmount <= filteredCar.Starting_Price
+    && (calculatorType !== "lease"
+      || (Number.isFinite(mileageAllowance)
+        && Number.isInteger(mileageAllowance)
+        && mileageAllowance >= 0
+        && mileageAllowance <= ANNUAL_MILEAGE_MAX));
   const monthlyRate = Math.pow(1 + BASE_APY, 1 / 12) - 1;
   let monthlyPayment = null;
 
@@ -112,6 +121,13 @@ const EnhancedCalculator = () => {
     monthlyPayment = depreciation + financeFee;
   }
 
+  const excessMileage = Math.max(mileageAllowance - INCLUDED_ANNUAL_MILEAGE, 0);
+  const leaseYears = termMonths / 12;
+  const termExcessMileage = excessMileage * leaseYears;
+  const mileageCost = termExcessMileage * EXCESS_MILEAGE_RATE;
+  const totalCost = calculatorType === "lease" && monthlyPayment !== null
+    ? downPaymentAmount + (monthlyPayment * termMonths) + mileageCost
+    : null;
   const payment = monthlyPayment === null ? null : monthlyPayment.toFixed(2);
   const debtToIncome = monthlyPayment === null
     ? null
@@ -220,10 +236,30 @@ const EnhancedCalculator = () => {
                     <Label className="text-sm font-medium text-gray-700">Annual Mileage</Label>
                     <Input
                       type="number"
+                      min="0"
+                      max={ANNUAL_MILEAGE_MAX}
+                      step="1"
                       value={vehicleInfo.mileageAllowance}
-                      onChange={(e) => setVehicleInfo({...vehicleInfo, mileageAllowance: Number(e.target.value)})}
+                      onChange={(e) => {
+                        const enteredMileage = e.target.value === ""
+                          ? 0
+                          : Number(e.target.value);
+                        const safeMileage = Number.isFinite(enteredMileage)
+                          ? Math.round(enteredMileage)
+                          : 0;
+                        setVehicleInfo({
+                          ...vehicleInfo,
+                          mileageAllowance: Math.min(
+                            ANNUAL_MILEAGE_MAX,
+                            Math.max(0, safeMileage),
+                          ),
+                        });
+                      }}
                       className="mt-1 border-red-500"
                     />
+                    <p className="mt-1 text-xs text-gray-500">
+                      15,000 miles included; $0.10 per additional mile/year.
+                    </p>
                   </div>
                 )}
               </div>
@@ -231,12 +267,26 @@ const EnhancedCalculator = () => {
 
               {!validPaymentInputs && (
                 <p className="text-sm text-red-600" role="alert">
-                  Enter a valid term and a down payment between $0 and the vehicle price.
+                  {calculatorType === "lease"
+                    ? "Enter a valid term, down payment, and annual mileage between 0 and 50,000."
+                    : "Enter a valid term and a down payment between $0 and the vehicle price."}
                 </p>
               )}
               {payment && (
                 <div className="mt-4 text-center bg-red-100 p-4 rounded-xl">
                   <p className="text-2xl font-bold text-red-600">${payment}/month</p>
+                  {calculatorType === "lease" && (
+                    <>
+                      {excessMileage > 0 && (
+                        <p className="mt-1 text-sm text-red-700">
+                          Extra mileage cost: ${mileageCost.toFixed(2)} for {termExcessMileage.toLocaleString()} excess miles over {leaseYears} year(s).
+                        </p>
+                      )}
+                      <p className="mt-1 font-semibold text-red-700">
+                        Total lease cost: ${totalCost.toFixed(2)}
+                      </p>
+                    </>
+                  )}
                   {aiAdvice && (
                     <Alert className="mt-2">
                       <AlertDescription>{aiAdvice}</AlertDescription>
